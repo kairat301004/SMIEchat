@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "338893051435",
+    "project_id": "smiesend",
+    "storage_bucket": "smiesend.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:338893051435:android:0c94d11d9a47aef4c03c6e",
+        "android_client_info": {
+          "package_name": "com.example.test"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDSaYHY-AON9VqDiMKe1IVileZ6LE-Jc0w"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

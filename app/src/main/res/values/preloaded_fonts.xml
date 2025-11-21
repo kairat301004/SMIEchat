@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <array name="preloaded_fonts" translatable="false">
+        <item>@font/abeezee</item>
+        <item>@font/acme</item>
+        <item>@font/adlam_display</item>
+        <item>@font/akaya_kanadaka</item>
+        <item>@font/alata</item>
+        <item>@font/albert_sans_thin</item>
+        <item>@font/alex_brush</item>
+        <item>@font/alexandria_medium</item>
+        <item>@font/alexandria_thin</item>
+        <item>@font/alkatra_semibold</item>
+        <item>@font/arimo</item>
+        <item>@font/cabin</item>
+        <item>@font/cabin_medium_italic</item>
+        <item>@font/catamaran_light</item>
+        <item>@font/comic_neue_bold</item>
+        <item>@font/corben</item>
+        <item>@font/courgette</item>
+        <item>@font/courgette1</item>
+        <item>@font/ubuntu_mono_italic</item>
+    </array>
+</resources>
