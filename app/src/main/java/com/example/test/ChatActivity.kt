@@ -1,6 +1,8 @@
 package com.example.test
 
+import android.graphics.BitmapFactory
 import android.os.Bundle
+import android.util.Base64
 import android.view.View
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
@@ -8,6 +10,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.bumptech.glide.Glide
 import com.example.test.adapters.ChatAdapter
 import com.example.test.adapters.SearchUserAdapter
 import com.example.test.databinding.ActivityChatBinding
@@ -102,10 +105,35 @@ class ChatActivity : AppCompatActivity() {
         binding.toolbar.setNavigationOnClickListener {
             finish()
         }
-        val otherUser = intent.getStringExtra("userName")
-        binding.toolbar.title = otherUser
 
+        val otherUserId = intent.getStringExtra("userId") ?: return
+        val otherUserName = intent.getStringExtra("userName")
+        binding.toolbarUserName.text = otherUserName
+
+        val userRef = FirebaseDatabase.getInstance(
+            "https://smiesend-default-rtdb.europe-west1.firebasedatabase.app"
+        ).getReference("users").child(otherUserId)
+
+        userRef.get().addOnSuccessListener { snapshot ->
+            val user = snapshot.getValue(Users::class.java)
+            if (user != null && user.profileImageBase64.isNotEmpty()) {
+                try {
+                    val decodedBytes = Base64.decode(user.profileImageBase64, Base64.DEFAULT)
+                    val bitmap = BitmapFactory.decodeByteArray(decodedBytes, 0, decodedBytes.size)
+                    Glide.with(this)
+                        .load(bitmap)
+                        .placeholder(R.drawable.ic_profile)
+                        .into(binding.toolbarUserImage)
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                    binding.toolbarUserImage.setImageResource(R.drawable.ic_profile)
+                }
+            } else {
+                binding.toolbarUserImage.setImageResource(R.drawable.ic_profile)
+            }
+        }
     }
+
 
     fun createGetChatRoom() {
         user2Id = intent.getStringExtra("userId").toString()
