@@ -5,9 +5,9 @@
     android:layout_height="match_parent"
     tools:context=".ChatFragment">
 
-    <TextView
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/chat_list"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:text="Здесь будут чаты" />
+        android:layout_height="match_parent"/>
 
 </RelativeLayout>
