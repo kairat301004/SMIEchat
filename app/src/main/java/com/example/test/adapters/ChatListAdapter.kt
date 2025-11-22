@@ -55,11 +55,11 @@ class ChatListAdapter(options: FirebaseRecyclerOptions<ChatPreview>) :
                     val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
                     holder.userImage.setImageBitmap(bitmap)
                 } else {
-                    holder.userImage.setImageResource(R.drawable.ic_profile)
+                    holder.userImage.setImageResource(R.drawable.ic_person)
                 }
             } catch (e: Exception) {
                 Log.e("ChatListAdapter", "Error loading profile image", e)
-                holder.userImage.setImageResource(R.drawable.ic_profile)
+                holder.userImage.setImageResource(R.drawable.ic_person)
             }
 
             holder.itemView.setOnClickListener {
