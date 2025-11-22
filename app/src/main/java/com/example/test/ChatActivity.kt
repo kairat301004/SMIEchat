@@ -3,129 +3,185 @@ package com.example.test
 import android.graphics.BitmapFactory
 import android.os.Bundle
 import android.util.Base64
-import android.view.View
-import androidx.activity.enableEdgeToEdge
+import android.util.Log
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
 import com.example.test.adapters.ChatAdapter
-import com.example.test.adapters.SearchUserAdapter
 import com.example.test.databinding.ActivityChatBinding
 import com.example.test.models.ChatRoomModel
 import com.example.test.models.MessageModel
 import com.example.test.models.Users
 import com.firebase.ui.database.FirebaseRecyclerOptions
-import com.google.firebase.Timestamp
 import com.google.firebase.database.FirebaseDatabase
-import kotlin.String
 
 class ChatActivity : AppCompatActivity() {
-    lateinit var binding: ActivityChatBinding
-    var chatRoomId : String = ""
-    var user2Id : String = ""
-    var adapter : ChatAdapter? = null
+
+    private lateinit var binding: ActivityChatBinding
+    private var chatRoomId: String = ""
+    private var user2Id: String = ""
+    private var otherUserImageBase64: String = ""
+    private var adapter: ChatAdapter? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        //enableEdgeToEdge()
         binding = ActivityChatBinding.inflate(layoutInflater)
         setContentView(binding.root)
-//        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
-//            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-//            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
-//            insets
-//        }
-        // делаем статус-бар белым
+
         window.statusBarColor = android.graphics.Color.WHITE
         window.decorView.systemUiVisibility =
-            window.decorView.systemUiVisibility or
-                    android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+            window.decorView.systemUiVisibility or android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
 
         setupToolbar()
         createGetChatRoom()
         setupMessageAdapter()
+
         binding.sendBtn.setOnClickListener {
-            var message : String = binding.message.text.toString()
+            val message = binding.message.text.toString().trim()
             if (message.isEmpty()) {
                 binding.message.error = "Введите сообщение перед отправкой"
-            }else {
+            } else {
                 sendMessage(message)
             }
         }
-
-
-
     }
 
-    fun setupMessageAdapter() {
-        val query = FirebaseDatabase.getInstance("https://smiesend-default-rtdb.europe-west1.firebasedatabase.app").getReference("ChatRoom").child(chatRoomId).child("messages")
-            .orderByChild("timeStamp/seconds")
+    private fun setupMessageAdapter() {
+        val query = FirebaseDatabase.getInstance(
+            "https://smiesend-default-rtdb.europe-west1.firebasedatabase.app"
+        ).getReference("ChatRoom")
+            .child(chatRoomId)
+            .child("messages")
+            .orderByChild("timeStamp") // ИСПРАВЛЕНО: убрал /seconds
 
-        val option = FirebaseRecyclerOptions.Builder<MessageModel>()
+        val options = FirebaseRecyclerOptions.Builder<MessageModel>()
             .setQuery(query, MessageModel::class.java)
+            .setLifecycleOwner(this)
             .build()
-        adapter = ChatAdapter(option)
+
+        adapter = ChatAdapter(options)
+
+        // Настройка RecyclerView для стабильной работы
+        binding.messageList.setHasFixedSize(false)
+        binding.messageList.itemAnimator = null
+
         binding.messageList.layoutManager = LinearLayoutManager(this).apply {
             stackFromEnd = true
         }
         binding.messageList.adapter = adapter
-        adapter?.startListening()
+
         adapter?.registerAdapterDataObserver(object : RecyclerView.AdapterDataObserver() {
             override fun onItemRangeInserted(positionStart: Int, itemCount: Int) {
                 super.onItemRangeInserted(positionStart, itemCount)
-                binding.messageList.smoothScrollToPosition(adapter!!.itemCount - 1)
+                val lastPosition = adapter?.itemCount?.minus(1) ?: 0
+                if (lastPosition >= 0) {
+                    binding.messageList.smoothScrollToPosition(lastPosition)
+                }
             }
         })
     }
 
-    fun sendMessage (message : String) {
-//        val chatRoom = ChatRoomModel(lastMessageTimeStamp = Timestamp.now(), lastMessageSenderId = Utils.getUserId())
-//        FirebaseDatabase.getInstance("https://smiesend-default-rtdb.europe-west1.firebasedatabase.app").getReference("ChatRoom").child("$chatRoomId").setValue(chatRoom)
-//        val messageModel : MessageModel = MessageModel(message, Utils.getUserId(), Timestamp.now())
-//        FirebaseDatabase.getInstance("https://smiesend-default-rtdb.europe-west1.firebasedatabase.app").getReference("ChatRoom").child("$chatRoomId").child("messages").push().setValue(messageModel)
-//        binding.message.setText("")
-
-        val chatRoomRef = FirebaseDatabase.getInstance("https://smiesend-default-rtdb.europe-west1.firebasedatabase.app").getReference("ChatRoom").child(chatRoomId)
-
-        chatRoomRef.child("lastMessageTimeStamp").setValue(System.currentTimeMillis())
-        chatRoomRef.child("lastMessageSenderId").setValue(Utils.getUserId())
-
-        val messageModel = MessageModel(message, Utils.getUserId(), System.currentTimeMillis())
-        chatRoomRef.child("messages").push().setValue(messageModel)
-        binding.message.setText("")
-
-        binding.messageList.post {
-            binding.messageList.smoothScrollToPosition(adapter!!.itemCount -1)
-        }
+    override fun onStart() {
+        super.onStart()
+        adapter?.startListening()
     }
 
-    fun setupToolbar() {
-        binding.toolbar.setNavigationOnClickListener {
-            finish()
+    override fun onStop() {
+        super.onStop()
+        adapter?.stopListening()
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        adapter?.stopListening()
+        binding.messageList.adapter = null
+        adapter = null
+    }
+
+    private fun sendMessage(message: String) {
+        val currentUserId = Utils.getUserId()
+        if (user2Id.isEmpty()) {
+            Log.e("ChatActivity", "user2Id is empty, cannot send message")
+            return
         }
 
-        val otherUserId = intent.getStringExtra("userId") ?: return
-        val otherUserName = intent.getStringExtra("userName")
+        val db = FirebaseDatabase.getInstance("https://smiesend-default-rtdb.europe-west1.firebasedatabase.app")
+        val chatRoomRef = db.getReference("ChatRoom").child(chatRoomId)
+
+        // Обновляем информацию о последнем сообщении в чат-комнате
+        chatRoomRef.child("lastMessageTimeStamp").setValue(System.currentTimeMillis())
+        chatRoomRef.child("lastMessageSenderId").setValue(currentUserId)
+        chatRoomRef.child("lastMessage").setValue(message)
+
+        // Создаем и отправляем сообщение
+        val messageModel = MessageModel(message, currentUserId, System.currentTimeMillis())
+        chatRoomRef.child("messages").push().setValue(messageModel)
+
+        binding.message.setText("")
+
+        // Обновляем превью чатов для обоих пользователей
+        updateChatPreviews(currentUserId, message)
+    }
+
+    private fun updateChatPreviews(currentUserId: String, message: String) {
+        val db = FirebaseDatabase.getInstance("https://smiesend-default-rtdb.europe-west1.firebasedatabase.app")
+
+        // Для текущего пользователя
+        val currentUserPreview = mapOf(
+            "userId" to user2Id,
+            "userName" to binding.toolbarUserName.text.toString(),
+            "profileImageBase64" to otherUserImageBase64,
+            "lastMessage" to message,
+            "timestamp" to System.currentTimeMillis()
+        )
+
+        // Для другого пользователя - получаем данные текущего пользователя
+        Utils.getUserName { currentUserName ->
+            Utils.getUserProfileImage { currentUserProfileImage ->
+                val otherUserPreview = mapOf(
+                    "userId" to currentUserId,
+                    "userName" to currentUserName,
+                    "profileImageBase64" to currentUserProfileImage,
+                    "lastMessage" to message,
+                    "timestamp" to System.currentTimeMillis()
+                )
+
+                // Сохраняем превью для обоих пользователей
+                db.getReference("lastMessages").child(currentUserId).child(user2Id).setValue(currentUserPreview)
+                db.getReference("lastMessages").child(user2Id).child(currentUserId).setValue(otherUserPreview)
+            }
+        }
+    }
+    private fun setupToolbar() {
+        binding.toolbar.setNavigationOnClickListener { finish() }
+
+        user2Id = intent.getStringExtra("userId") ?: ""
+        val otherUserName = intent.getStringExtra("userName") ?: "Unknown User"
         binding.toolbarUserName.text = otherUserName
+
+        if (user2Id.isEmpty()) {
+            Log.e("ChatActivity", "user2Id is empty in setupToolbar")
+            finish()
+            return
+        }
 
         val userRef = FirebaseDatabase.getInstance(
             "https://smiesend-default-rtdb.europe-west1.firebasedatabase.app"
-        ).getReference("users").child(otherUserId)
+        ).getReference("users").child(user2Id)
 
         userRef.get().addOnSuccessListener { snapshot ->
             val user = snapshot.getValue(Users::class.java)
-            if (user != null && user.profileImageBase64.isNotEmpty()) {
+            if (user != null && !user.profileImageBase64.isNullOrEmpty()) {
+                otherUserImageBase64 = user.profileImageBase64
                 try {
-                    val decodedBytes = Base64.decode(user.profileImageBase64, Base64.DEFAULT)
-                    val bitmap = BitmapFactory.decodeByteArray(decodedBytes, 0, decodedBytes.size)
+                    val bytes = Base64.decode(user.profileImageBase64, Base64.DEFAULT)
+                    val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
                     Glide.with(this)
                         .load(bitmap)
                         .placeholder(R.drawable.ic_profile)
                         .into(binding.toolbarUserImage)
                 } catch (e: Exception) {
-                    e.printStackTrace()
                     binding.toolbarUserImage.setImageResource(R.drawable.ic_profile)
                 }
             } else {
@@ -134,32 +190,32 @@ class ChatActivity : AppCompatActivity() {
         }
     }
 
-
-    fun createGetChatRoom() {
-        user2Id = intent.getStringExtra("userId").toString()
-        chatRoomId = getChatRoomId(Utils.getUserId(), user2Id)
-        FirebaseDatabase.getInstance("https://smiesend-default-rtdb.europe-west1.firebasedatabase.app").getReference("ChatRoom").child(chatRoomId).get()
-            .addOnSuccessListener { snapshot ->
-                if (snapshot.exists()) {
-                    //чат существует
-                }else {
-                    //создать новый чат рум
-                    val userIds = ArrayList<String>()
-                    userIds.add(Utils.getUserId())
-                    userIds.add(user2Id)
-                    val chatRoom = ChatRoomModel(chatRoomId, userIds, System.currentTimeMillis(), "")
-                    FirebaseDatabase.getInstance("https://smiesend-default-rtdb.europe-west1.firebasedatabase.app").getReference("ChatRoom").child("$chatRoomId").setValue(chatRoom)
-                }
-            }.addOnFailureListener {
-
-            }
-    }
-    private fun getChatRoomId(u1 : String, u2 : String) : String {
-        return if(u1.hashCode() < u2.hashCode()) {
-            u1 + "_" + u2
-        }else {
-            u2 + "_" + u1
+    private fun createGetChatRoom() {
+        if (user2Id.isEmpty()) {
+            Log.e("ChatActivity", "user2Id is empty in createGetChatRoom")
+            return
         }
 
+        chatRoomId = getChatRoomId(Utils.getUserId(), user2Id)
+        val ref = FirebaseDatabase.getInstance(
+            "https://smiesend-default-rtdb.europe-west1.firebasedatabase.app"
+        ).getReference("ChatRoom").child(chatRoomId)
+
+        ref.get().addOnSuccessListener { snapshot ->
+            if (!snapshot.exists()) {
+                val chatRoom = ChatRoomModel(
+                    chatRoomId,
+                    arrayListOf(Utils.getUserId(), user2Id),
+                    System.currentTimeMillis(),
+                    ""
+                )
+                ref.setValue(chatRoom)
+            }
+        }
+    }
+
+    // ИСПРАВЛЕННЫЙ МЕТОД: используем лексикографическое сравнение вместо hashCode
+    private fun getChatRoomId(u1: String, u2: String): String {
+        return if (u1 < u2) "${u1}_${u2}" else "${u2}_${u1}"
     }
 }

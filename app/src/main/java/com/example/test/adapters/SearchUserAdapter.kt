@@ -32,9 +32,9 @@ class SearchUserAdapter(options: FirebaseRecyclerOptions<Users>) :
     }
 
     override fun onBindViewHolder(holder: UserViewHolder, position: Int, model: Users) {
-
         holder.email.text = model.email
-        holder.userName.text = if (model.uid == Utils.getUserId()) "${model.userName} (Вы)" else model.userName
+        val isCurrentUser = model.uid == Utils.getUserId()
+        holder.userName.text = if (isCurrentUser) "${model.userName} (Вы)" else model.userName
 
         // Если есть фото профиля
         if (model.profileImageBase64.isNotEmpty()) {
@@ -49,12 +49,20 @@ class SearchUserAdapter(options: FirebaseRecyclerOptions<Users>) :
             holder.userImage.setImageResource(R.drawable.ic_profile)
         }
 
-        holder.itemView.setOnClickListener {
-            val intent = Intent(holder.itemView.context, ChatActivity::class.java)
-            intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK
-            intent.putExtra("userName", model.userName)
-            intent.putExtra("userId", model.uid)
-            holder.itemView.context.startActivity(intent)
+        // ВАЖНО: Отключаем возможность писать самому себе
+        if (isCurrentUser) {
+            holder.itemView.isEnabled = false
+            holder.itemView.alpha = 0.5f
+        } else {
+            holder.itemView.isEnabled = true
+            holder.itemView.alpha = 1.0f
+
+            holder.itemView.setOnClickListener {
+                val intent = Intent(holder.itemView.context, ChatActivity::class.java)
+                intent.putExtra("userName", model.userName)
+                intent.putExtra("userId", model.uid)
+                holder.itemView.context.startActivity(intent)
+            }
         }
     }
 }
