@@ -43,10 +43,10 @@ class SearchUserAdapter(options: FirebaseRecyclerOptions<Users>) :
                 val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
                 holder.userImage.setImageBitmap(bitmap)
             } catch (e: Exception) {
-                holder.userImage.setImageResource(R.drawable.ic_profile)
+                holder.userImage.setImageResource(R.drawable.ic_person)
             }
         } else {
-            holder.userImage.setImageResource(R.drawable.ic_profile)
+            holder.userImage.setImageResource(R.drawable.ic_person)
         }
 
         // ВАЖНО: Отключаем возможность писать самому себе

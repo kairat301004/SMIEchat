@@ -182,10 +182,10 @@ class ChatActivity : AppCompatActivity() {
                         .placeholder(R.drawable.ic_profile)
                         .into(binding.toolbarUserImage)
                 } catch (e: Exception) {
-                    binding.toolbarUserImage.setImageResource(R.drawable.ic_profile)
+                    binding.toolbarUserImage.setImageResource(R.drawable.ic_person2)
                 }
             } else {
-                binding.toolbarUserImage.setImageResource(R.drawable.ic_profile)
+                binding.toolbarUserImage.setImageResource(R.drawable.ic_person2)
             }
         }
     }

@@ -20,6 +20,13 @@ class ChatAdapter(options: FirebaseRecyclerOptions<MessageModel>) :
         val rightHolder = itemView.findViewById<CardView>(R.id.rightHolder)
         val leftMessage = itemView.findViewById<TextView>(R.id.leftChat)
         val rightMessage = itemView.findViewById<TextView>(R.id.rightChat)
+        val leftTime = itemView.findViewById<TextView>(R.id.leftTime)
+        val rightTime = itemView.findViewById<TextView>(R.id.rightTime)
+    }
+
+    private fun formatTime(timestamp: Long): String {
+        val sdf = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault())
+        return sdf.format(java.util.Date(timestamp))
     }
 
 
@@ -41,10 +48,12 @@ class ChatAdapter(options: FirebaseRecyclerOptions<MessageModel>) :
             holder.leftHolder.visibility = View.GONE
             holder.rightHolder.visibility = View.VISIBLE
             holder.rightMessage.text = model.message
+            holder.rightTime.text = formatTime(model.timeStamp)
         }else { // отправитель 2
             holder.leftHolder.visibility = View.VISIBLE
             holder.rightHolder.visibility = View.GONE
             holder.leftMessage.text = model.message
+            holder.leftTime.text = formatTime(model.timeStamp)
 
         }
     }
