@@ -12,6 +12,7 @@ import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 import com.example.test.ChatActivity
 import com.example.test.R
+import com.example.test.Utils.formatTimestamp
 import com.example.test.models.ChatPreview
 import com.firebase.ui.database.FirebaseRecyclerAdapter
 import com.firebase.ui.database.FirebaseRecyclerOptions
@@ -25,6 +26,8 @@ class ChatListAdapter(options: FirebaseRecyclerOptions<ChatPreview>) :
         val userName = itemView.findViewById<TextView>(R.id.user_name)
         val lastMessage = itemView.findViewById<TextView>(R.id.last_message)
         val userImage = itemView.findViewById<ImageView>(R.id.user_image)
+        val messageTime = itemView.findViewById<TextView>(R.id.message_time)
+
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ChatViewHolder {
@@ -48,6 +51,8 @@ class ChatListAdapter(options: FirebaseRecyclerOptions<ChatPreview>) :
             holder.userName.text = model.userName ?: "Unknown User"
             holder.lastMessage.text = model.lastMessage ?: ""
             holder.itemView.isEnabled = true
+            holder.messageTime.text = formatTimestamp(model.timestamp)
+
 
             try {
                 if (!model.profileImageBase64.isNullOrEmpty()) {

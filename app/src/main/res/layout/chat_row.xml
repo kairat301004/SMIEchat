@@ -21,7 +21,7 @@
             android:layout_height="55dp"
             android:src="@drawable/ic_person" />
 
-        <!-- Имя пользователя и последний сообщение -->
+        <!-- Имя пользователя и последнее сообщение -->
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="match_parent"
@@ -38,12 +38,29 @@
                 android:textColor="@color/black"
                 android:textStyle="bold"/>
 
-            <TextView
-                android:id="@+id/last_message"
-                android:layout_width="wrap_content"
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:textSize="16sp"
-                android:textColor="#5b5b5b"/>
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
+
+                <TextView
+                    android:id="@+id/last_message"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:textSize="16sp"
+                    android:textColor="#5b5b5b" />
+
+                <TextView
+                    android:id="@+id/message_time"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textSize="13sp"
+                    android:textColor="#7c7c7c"/>
+            </LinearLayout>
+
+
         </LinearLayout>
     </LinearLayout>
 

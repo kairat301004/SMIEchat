@@ -1,5 +1,6 @@
 package com.example.test
 
+import android.icu.util.Calendar
 import com.example.test.models.Users
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
@@ -7,6 +8,8 @@ import com.google.firebase.database.FirebaseDatabase
 import com.google.firebase.database.DataSnapshot
 import com.google.firebase.database.DatabaseError
 import com.google.firebase.database.ValueEventListener
+import java.util.Date
+
 
 object Utils {
 
@@ -86,4 +89,14 @@ object Utils {
             }
         })
     }
+    fun formatTimestamp(timestamp: Long): String {
+        if (timestamp == 0L) return ""
+
+        val date = Date(timestamp)
+        val now = Calendar.getInstance()
+        val cal = Calendar.getInstance().apply { time = date }
+
+        return android.text.format.DateFormat.format("HH:mm", date).toString()
+    }
+
 }
