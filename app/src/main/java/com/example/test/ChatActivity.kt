@@ -14,7 +14,10 @@ import com.example.test.models.ChatRoomModel
 import com.example.test.models.MessageModel
 import com.example.test.models.Users
 import com.firebase.ui.database.FirebaseRecyclerOptions
+import com.google.firebase.database.DataSnapshot
+import com.google.firebase.database.DatabaseError
 import com.google.firebase.database.FirebaseDatabase
+import com.google.firebase.database.ValueEventListener
 
 class ChatActivity : AppCompatActivity() {
 
@@ -28,6 +31,24 @@ class ChatActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityChatBinding.inflate(layoutInflater)
         setContentView(binding.root)
+
+        val userStatusRef = FirebaseDatabase.getInstance("https://smiesend-default-rtdb.europe-west1.firebasedatabase.app")
+            .getReference("users/${Utils.getUserId()}")
+
+        val connectedRef = FirebaseDatabase.getInstance("https://smiesend-default-rtdb.europe-west1.firebasedatabase.app").getReference(".info/connected")
+
+        connectedRef.addValueEventListener(object : ValueEventListener {
+            override fun onDataChange(snapshot: DataSnapshot) {
+                val connected = snapshot.getValue(Boolean::class.java) ?: false
+                if (connected) {
+                    userStatusRef.child("online").setValue(true)
+                    userStatusRef.child("lastSeen").onDisconnect().setValue(System.currentTimeMillis())
+                    userStatusRef.child("online").onDisconnect().setValue(false)
+                }
+            }
+
+            override fun onCancelled(error: DatabaseError) {}
+        })
 
         window.statusBarColor = android.graphics.Color.WHITE
         window.decorView.systemUiVisibility =
@@ -159,6 +180,35 @@ class ChatActivity : AppCompatActivity() {
         user2Id = intent.getStringExtra("userId") ?: ""
         val otherUserName = intent.getStringExtra("userName") ?: "Unknown User"
         binding.toolbarUserName.text = otherUserName
+        val statusTextView = binding.toolbarUserStatus
+        val userRef2 = FirebaseDatabase.getInstance("https://smiesend-default-rtdb.europe-west1.firebasedatabase.app")
+            .getReference("users/$user2Id")
+
+        userRef2.addValueEventListener(object : ValueEventListener {
+            override fun onDataChange(snapshot: DataSnapshot) {
+                val user = snapshot.getValue(Users::class.java)
+                if (user != null) {
+                    if (user.online) {
+                        statusTextView.text = "Онлайн"
+                    } else {
+                        val diff = System.currentTimeMillis() - user.lastSeen
+                        val minutes = diff / 60000
+                        val hours = diff / 3600000
+                        val days = diff / 86_400_000
+                        statusTextView.text = when {
+                            //minutes < 1 -> "был(а) недавно"
+                            minutes < 60 -> "был(а) в сети $minutes мин назад"
+                            hours < 24 -> "был(а) в сети $hours ч назад"
+                            days == 1L -> "был(а) в сети вчера"
+                            days in 2..7 -> "был(а) в сети $days д назад"
+                            else -> "был(а) давно"
+                        }
+                    }
+                }
+            }
+
+            override fun onCancelled(error: DatabaseError) {}
+        })
 
         if (user2Id.isEmpty()) {
             Log.e("ChatActivity", "user2Id is empty in setupToolbar")

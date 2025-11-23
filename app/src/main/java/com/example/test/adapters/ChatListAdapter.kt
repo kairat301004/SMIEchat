@@ -14,8 +14,13 @@ import com.example.test.ChatActivity
 import com.example.test.R
 import com.example.test.Utils.formatTimestamp
 import com.example.test.models.ChatPreview
+import com.example.test.models.Users
 import com.firebase.ui.database.FirebaseRecyclerAdapter
 import com.firebase.ui.database.FirebaseRecyclerOptions
+import com.google.firebase.database.DataSnapshot
+import com.google.firebase.database.DatabaseError
+import com.google.firebase.database.FirebaseDatabase
+import com.google.firebase.database.ValueEventListener
 
 class ChatListAdapter(options: FirebaseRecyclerOptions<ChatPreview>) :
     FirebaseRecyclerAdapter<ChatPreview, ChatListAdapter.ChatViewHolder>(options) {
@@ -77,5 +82,24 @@ class ChatListAdapter(options: FirebaseRecyclerOptions<ChatPreview>) :
         } catch (e: Exception) {
             Log.e("ChatListAdapter", "Error in onBindViewHolder at position $position", e)
         }
+        val onlineIndicator = holder.itemView.findViewById<View>(R.id.online_indicator)
+
+        val userRef = FirebaseDatabase.getInstance("https://smiesend-default-rtdb.europe-west1.firebasedatabase.app")
+            .getReference("users/${model.userId}")
+
+        userRef.addValueEventListener(object : ValueEventListener {
+            override fun onDataChange(snapshot: DataSnapshot) {
+                val user = snapshot.getValue(Users::class.java)
+                if (user != null && user.online) {
+                    onlineIndicator.visibility = View.VISIBLE
+                } else {
+                    onlineIndicator.visibility = View.GONE
+                }
+            }
+
+            override fun onCancelled(error: DatabaseError) {}
+        })
     }
+
+
 }

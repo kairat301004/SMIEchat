@@ -15,11 +15,31 @@
         android:clipToOutline="true">
 
         <!-- Аватар пользователя -->
-        <de.hdodenhof.circleimageview.CircleImageView
-            android:id="@+id/user_image"
-            android:layout_width="55dp"
-            android:layout_height="55dp"
-            android:src="@drawable/ic_person" />
+        <FrameLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content">
+
+            <!-- Аватар пользователя -->
+            <de.hdodenhof.circleimageview.CircleImageView
+                android:id="@+id/user_image"
+                android:layout_width="55dp"
+                android:layout_height="55dp"
+                android:src="@drawable/ic_person" />
+
+            <!-- Индикатор онлайн -->
+            <View
+                android:id="@+id/online_indicator"
+                android:layout_width="12dp"
+                android:layout_height="12dp"
+                android:layout_gravity="bottom|end"
+                android:layout_marginTop="4dp"
+                android:layout_marginStart="4dp"
+                android:layout_marginEnd="0dp"
+                android:layout_marginBottom="0dp"
+                android:background="@drawable/online_circle"
+                android:visibility="gone"/>
+        </FrameLayout>
+
 
         <!-- Имя пользователя и последнее сообщение -->
         <LinearLayout
